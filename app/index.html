@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Danketsu: Dungeons of Ninava (Web2 MVP)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Danketsu: Dungeons of Ninava</h1>
+      <p class="sub">Interactive MVP · Cardano + Polygon collection hooks · player lore forge</p>
+    </header>
+
+    <section class="card" id="walletCard">
+      <h2>1) Wallets</h2>
+      <div class="grid-2">
+        <div>
+          <p class="tiny-title">Cardano (CIP-30)</p>
+          <div class="row">
+            <select id="walletSelect"></select>
+            <button id="connectBtn">Connect Cardano</button>
+          </div>
+          <div id="walletStatus" class="status">Not connected</div>
+        </div>
+        <div>
+          <p class="tiny-title">Polygon (EVM)</p>
+          <div class="row">
+            <button id="connectPolygonBtn">Connect Polygon Wallet</button>
+            <button id="guestBtn" class="ghost">Play as Guest</button>
+          </div>
+          <div id="polygonStatus" class="status">Not connected</div>
+        </div>
+      </div>
+      <div style="margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08)">
+        <p class="tiny-title">Danketsu NFT Sync</p>
+        <p class="sub" style="margin-bottom:8px">Auto-detects your Danketsu clan NFTs (Aramar, Atsuko, Daisuke, The Fourth). Your dominant clan determines in-game perks.</p>
+        <label>Cardano Policy IDs
+          <input id="policyInput" placeholder="Auto-filled with Danketsu clan policies" />
+        </label>
+        <div class="grid-2" style="margin-top:8px">
+          <label>Polygon Contracts (optional)
+            <input id="polygonContractsInput" placeholder="0x... ERC-721 contract addresses" />
+          </label>
+          <label>Polygon Manual Count
+            <input id="polygonManualCount" type="number" min="0" value="0" />
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="syncAssetsBtn">Sync Assets Now</button>
+        </div>
+        <div id="assetStatus" class="status">No asset sync yet</div>
+      </div>
+      <div style="margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08)">
+        <p class="tiny-title">Manual Address Scan (no wallet extension needed)</p>
+        <p class="sub" style="margin-bottom:8px">Enter a Cardano address (addr1...) or handle ($yourname) to scan for Danketsu NFTs. Works on mobile and any browser — no extension required.</p>
+        <div class="row">
+          <input id="manualAddrInput" placeholder="$ada or addr1q..." style="flex:1" />
+          <button id="scanAddrBtn">Scan Address</button>
+        </div>
+        <div id="manualScanStatus" class="status">Enter an address or handle to scan</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2) Hero + Difficulty</h2>
+      <div class="grid-2">
+        <label>Hero Name <input id="heroName" placeholder="ShadowRonin" /></label>
+        <label>Class
+          <select id="heroClass">
+            <option>Shinobi</option>
+            <option>Blade Monk</option>
+            <option>Onmyoji</option>
+            <option>Tech Ninja</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <label>Difficulty
+          <select id="difficultySelect">
+            <option value="novice">Novice</option>
+            <option value="adept">Adept</option>
+            <option value="legend">Legend</option>
+          </select>
+        </label>
+        <label>Battle Stance
+          <select id="stanceSelect">
+            <option value="balanced">Balanced</option>
+            <option value="aggressive">Aggressive (+attack, -defense)</option>
+            <option value="guardian">Guardian (+defense, -xp)</option>
+            <option value="arcane">Arcane (+skill bonus)</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <label>Daily Runs
+          <input id="dailyRunsView" disabled />
+        </label>
+        <div class="row" style="align-items:end; margin:0">
+          <button id="createHeroBtn">Create Hero</button>
+          <button id="restBtn" class="ghost">Rest (+10 HP)</button>
+          <button id="resetBtn" class="danger">Reset Save</button>
+        </div>
+      </div>
+      <div id="heroStatus" class="status">No hero yet</div>
+      <div id="stats" class="stats"></div>
+      <div id="lootStatus" class="status">No loot yet</div>
+    </section>
+
+    <section class="card">
+      <h2>3) Quests</h2>
+      <p class="sub">Branching story quests. Combat choices cost daily runs; narrative choices are free. Class- and clan-gated paths unlock for matched heroes.</p>
+      <div id="questList" class="quest-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>4) Party</h2>
+      <p class="sub">Recruit AI companions from your clan. They fight automatically each turn. Max 3 in party.</p>
+      <div id="partyList" class="party-list"></div>
+      <h3 class="tiny-title" style="margin-top:14px">Available Recruits</h3>
+      <div id="recruitList" class="recruit-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>5) Dungeon Run</h2>
+      <p class="sub">Multi-floor themed runs. Boss on the final floor. Partial heal between floors. 1 daily run per entry.</p>
+      <div id="dungeonStatus" class="status">No active dungeon</div>
+      <div class="dungeon-grid" id="dungeonGrid"></div>
+      <div class="row" id="dungeonChoiceRow" hidden>
+        <button id="descendBtn">Descend (+15 HP)</button>
+        <button id="retreatBtn" class="ghost">Retreat with loot</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>6) Interactive Encounter</h2>
+      <p class="sub">Compact combat view for desktop and mobile. Start a run, then act per turn.</p>
+
+      <div class="encounter-shell">
+        <div class="combat-toolbar" id="combatControls">
+          <button id="startEncounterBtn">Start Run</button>
+          <button id="usePotionBtn" class="ghost">HP Potion</button>
+          <button id="inventoryBtn" class="ghost">Inventory</button>
+        </div>
+
+        <div class="encounter-metrics">
+          <div class="metric-card"><span>Turn</span><strong id="metricTurn">-</strong></div>
+          <div class="metric-card"><span>Enemy</span><strong id="metricEnemyType">-</strong></div>
+          <div class="metric-card"><span>Enemy HP</span><strong id="metricEnemyHp">-</strong></div>
+          <div class="metric-card"><span>Hero HP</span><strong id="metricHeroHp">-</strong></div>
+        </div>
+
+        <div class="combat-actions">
+          <button id="actionAttackBtn">Attack</button>
+          <button id="actionSkillBtn">Skill</button>
+          <button id="actionDefendBtn">Defend</button>
+        </div>
+
+        <div id="encounterStatus" class="status">No active encounter</div>
+
+        <div id="inventoryPanel" class="status" hidden>
+          <strong>Inventory</strong>
+          <div id="inventorySummary" style="margin-top:8px">No items yet</div>
+          <div class="row compact-row" style="margin-top:8px">
+            <button id="useHpPotionInvBtn" class="ghost">Use HP Potion</button>
+            <button id="useManaPotionInvBtn" class="ghost">Use Mana Potion</button>
+            <button id="useWearableInvBtn" class="ghost">Use Wearable Shard</button>
+          </div>
+        </div>
+
+        <div id="log" class="log"></div>
+      </div>
+    </section>
+
+    <div class="mobile-combat-hud" id="mobileHud">
+      <button id="hudAttackBtn">Attack</button>
+      <button id="hudSkillBtn">Skill</button>
+      <button id="hudDefendBtn">Defend</button>
+      <button id="hudPotionBtn" class="ghost">Potion</button>
+      <button id="hudInventoryBtn" class="ghost">Inventory</button>
+    </div>
+
+    <section class="card">
+      <h2>7) Weekly Leaderboard</h2>
+      <p class="sub">Composite score across 7 stats (dungeons, encounters, bosses, quests, XP, damage, gold). Resets UTC Sunday midnight. Opt-in to appear publicly.</p>
+      <div id="leaderboardPanel" class="leaderboard-panel"></div>
+    </section>
+
+    <section class="card">
+      <h2>8) Polygon Dank Lore Forge</h2>
+      <p>Let players create their own canon fragments for Polygon Dank collection holders.</p>
+      <div class="grid-2">
+        <label>Chapter Title
+          <input id="loreTitle" placeholder="The Neon Shrine Oath" />
+        </label>
+        <label>Protagonist
+          <input id="loreHero" placeholder="Atsuko-9" />
+        </label>
+      </div>
+      <div class="grid-2" style="margin-top:10px">
+        <label>Faction / Clan
+          <input id="loreClan" placeholder="Fourth Clan: Polygon Vanguard" />
+        </label>
+        <label>Relic / Artifact
+          <input id="loreRelic" placeholder="Shard of Ninava" />
+        </label>
+      </div>
+      <label style="display:block; margin-top:10px">Core Prompt
+        <textarea id="lorePrompt" rows="3" placeholder="Write what happened in this chapter..."></textarea>
+      </label>
+      <div class="row">
+        <button id="generateLoreBtn">Generate Lore Chapter</button>
+      </div>
+      <div id="loreStatus" class="status">No lore chapters yet</div>
+      <div id="loreList" class="log"></div>
+    </section>
+  </div>
+
+  <script src="app.js?v=23"></script>
+</body>
+</html>
